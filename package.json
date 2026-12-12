@@ -1,0 +1,30 @@
+{
+  "name": "donation-calculator",
+  "version": "1.0.0",
+  "description": "آلة التبرعات - تسجيل تبرع وإرسال شكر عبر واتساب",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build-win": "electron-builder --win portable",
+    "build-mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "app.donation.calculator",
+    "productName": "آلة التبرعات",
+    "files": [
+      "index.html",
+      "main.js",
+      "preload.js",
+      "api.js"
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "donation-calculator-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "author": "Donation App"
+}

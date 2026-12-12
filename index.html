@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آلة التبرعات</title>
+<meta name="claude:search" content="تطبيق بسيط على شكل آلة حاسبة لتسجيل التبرعات: اسم المتبرع، نوع التبرع من قائمة منسدلة، رقم الجوال، ولوحة أرقام لإدخال المبلغ. زر إرسال يفتح واتساب برسالة شكر جاهزة من قالب، وزر تبرع يفتح المتجر الإلكتروني. يشبه الآلة الحاسبة بشاشة رقمية كبيرة وأزرار مستديرة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ وودود، أداة يومية بسيطة لموظف الاستقبال
+   IDEA: آلة حاسبة مكتبية صغيرة؛ الشاشة تعرض المبلغ، والأزرار تُدخله
+   PICTURE: جسم الآلة نفسه، شاشة LCD خضراء فاتحة وأزرار بارزة بظل
+   COLOUR and TYPE: جسم فحمي، شاشة خضراء، زر واتساب أخضر، زر المتجر ذهبي؛ خط Tajawal
+   LAYOUT: عمود واحد في الوسط، الحقول فوق الشاشة ثم لوحة الأرقام ثم زرا الإجراء */
+:root{color-scheme:light dark;--bg:light-dark(#e9ece8,#0f1211);--body:light-dark(#2b302e,#1b201e);--edge:light-dark(#3a403d,#2a302d);
+--key:light-dark(#454c48,#323936);--keyt:#f3f5f2;--lcd:#c9dcb4;--lcdi:#1f2b17;--wa:#1faa59;--gold:#e0a526;--field:light-dark(#3a413d,#262c29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#f3f5f2;font:16px/1.5 Tajawal,"Segoe UI",Tahoma,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px 12px}
+.calc{width:min(380px,100%);background:linear-gradient(180deg,var(--edge),var(--body) 30%);border-radius:30px;padding:18px;box-shadow:0 24px 50px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.top{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px}
+.top h1{font-size:17px;font-weight:700;margin:0;opacity:.85}
+.ico{width:40px;height:40px;border-radius:12px;border:0;background:var(--key);color:var(--keyt);cursor:pointer;display:grid;place-items:center}
+.ico svg{width:20px;height:20px}
+label{display:block;font-size:13px;opacity:.75;margin:0 4px 4px}
+.f{margin-bottom:10px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:#fff;background:var(--field);border:2px solid transparent;border-radius:14px;padding:10px 12px;outline:none}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#bbb 50%),linear-gradient(135deg,#bbb 50%,transparent 50%);background-position:18px 50%,12px 50%;background-size:6px 6px;background-repeat:no-repeat}
+input:focus,select:focus,textarea:focus,.on{border-color:var(--lcd)}
+input.bad,select.bad{border-color:#ff6b5b}
+#phone{direction:ltr;text-align:right;letter-spacing:.04em}
+.lcd{background:linear-gradient(180deg,#d6e7c2,var(--lcd));color:var(--lcdi);border-radius:16px;padding:10px 16px 8px;margin:14px 0;box-shadow:inset 0 3px 8px rgba(0,0,0,.25);cursor:pointer;border:2px solid transparent}
+.lcd small{display:flex;justify-content:space-between;font-size:13px;font-weight:500;opacity:.7}
+.lcd b{display:block;direction:ltr;text-align:left;font-size:clamp(38px,12vw,52px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lcd.on{border-color:#fff}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;direction:ltr}
+.k{height:58px;border:0;border-radius:16px;background:var(--key);color:var(--keyt);font:700 24px/1 Tajawal,sans-serif;padding-top:6px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .06s}
+.k:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.k.fn{background:#5b625e;font-size:20px}.k.c{background:#a5493f}
+.act{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;border-radius:16px;font:800 18px Tajawal,sans-serif;text-decoration:none;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer;border:0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn svg{width:22px;height:22px;flex:none}
+.wa{background:var(--wa)}.btn:disabled{opacity:.6;cursor:wait}
+.sec{border-top:1px solid rgba(255,255,255,.12);margin-top:14px;padding-top:12px}.sec h3{font-size:16px;margin:0 0 10px}
+.ok{color:#8fe3a8}.err{color:#ffb0a6}.hide{display:none}.st{background:var(--gold);color:#2a1d00}
+.msg{min-height:22px;font-size:14px;text-align:center;margin-top:10px;opacity:.9}
+.note{font-size:13px;opacity:.6;text-align:center;margin-top:6px}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* لوحة الإعدادات */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:12px;z-index:5}
+.sheet.open{display:grid}
+.panel{width:min(460px,100%);max-height:92vh;overflow:auto;background:var(--body);border-radius:24px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.panel h2{font-size:20px;margin:0 0 12px}
+.panel textarea{min-height:96px;resize:vertical}
+.hint{font-size:13px;opacity:.65;margin:4px 4px 0}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.row .btn{flex:1;height:48px;font-size:16px}
+.ghost{background:var(--key)}
+.log{font-size:14px;margin-top:8px;max-height:200px;overflow:auto;background:var(--field);border-radius:14px;padding:6px 10px}
+.log div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.log div:last-child{border:0}.log span:last-child{white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.k,.btn{transition:none}}
+</style>
+</head>
+<body>
+<main class="calc" aria-label="آلة التبرعات">
+  <div class="top">
+    <h1>تسجيل تبرع</h1>
+    <button class="ico" id="openSet" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="f"><label for="name">الاسم</label><input id="name" autocomplete="off" placeholder="اسم المتبرع"></div>
+  <div class="f"><label for="type">نوع التبرع</label><select id="type"></select></div>
+  <div class="f"><label for="phone">رقم الجوال</label><input id="phone" inputmode="numeric" autocomplete="off" placeholder="05xxxxxxxx"></div>
+
+  <div class="lcd on" id="lcd" role="button" tabindex="0" aria-label="المبلغ">
+    <small><span>المبلغ</span><span id="cur">ريال</span></small>
+    <b id="amt">0</b>
+  </div>
+
+  <div class="keys" id="keys">
+    <button class="k">7</button><button class="k">8</button><button class="k">9</button>
+    <button class="k">4</button><button class="k">5</button><button class="k">6</button>
+    <button class="k">1</button><button class="k">2</button><button class="k">3</button>
+    <button class="k c" data-k="C" aria-label="مسح">C</button><button class="k">0</button><button class="k fn" data-k="B" aria-label="حذف رقم">⌫</button>
+  </div>
+
+  <div class="act">
+    <button class="btn wa" id="send"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3z"/></svg><span id="sendTxt">إرسال</span></button>
+    <a class="btn st" id="store" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg>تبرّع</a>
+  </div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="note" id="note">اضغط على الشاشة أو خانة الجوال لتحديد ما تكتبه لوحة الأرقام</div>
+</main>
+
+<div class="sheet" id="sheet">
+  <div class="panel" role="dialog" aria-labelledby="setTitle">
+    <h2 id="setTitle">الإعدادات</h2>
+    <div class="f"><label for="sTypes">أنواع التبرع (كل نوع في سطر)</label><textarea id="sTypes"></textarea></div>
+    <div class="f"><label for="sTpl">نص الرسالة (للـ API المخصص)</label><textarea id="sTpl"></textarea>
+      <p class="hint">((1)) الاسم · ((2)) نوع التبرع · ((3)) المبلغ · ((4)) رابط المتجر. مع Meta يُستخدم القالب المعتمد في حسابك بدلاً من هذا النص.</p></div>
+    <div class="f"><label for="sStore">رابط المتجر الإلكتروني</label><input id="sStore" dir="ltr" placeholder="https://"></div>
+    <div class="f"><label for="sCode">مفتاح الدولة</label><input id="sCode" dir="ltr" inputmode="numeric" placeholder="966"></div>
+    <div class="f"><label for="sCur">العملة</label><input id="sCur" placeholder="ريال"></div>
+    <div class="sec" id="apiSec">
+      <h3>ربط واتساب API</h3>
+      <p class="hint" id="apiOff">هذه الإعدادات تعمل في نسخة سطح المكتب فقط (المتصفح يمنع الاتصال المباشر بـ API).</p>
+      <div class="f"><label for="aProv">مزوّد الخدمة</label><select id="aProv">
+        <option value="meta">WhatsApp Cloud API (Meta الرسمي)</option><option value="custom">API مخصص (UltraMsg، Wati، وغيرها)</option></select></div>
+      <div id="metaBox">
+        <div class="f"><label for="aPid">Phone Number ID</label><input id="aPid" dir="ltr" inputmode="numeric"></div>
+        <div class="f"><label for="aTpl">اسم القالب المعتمد</label><input id="aTpl" dir="ltr" placeholder="donation_thanks"></div>
+        <div class="f"><label for="aLang">لغة القالب</label><input id="aLang" dir="ltr" placeholder="ar"></div>
+        <p class="hint">متغيرات القالب: {{1}} الاسم · {{2}} نوع التبرع · {{3}} المبلغ. أضف زر «تبرّع» برابط المتجر داخل القالب في Meta.</p>
+      </div>
+      <div id="custBox" class="hide">
+        <div class="f"><label for="aUrl">رابط الـ API</label><input id="aUrl" dir="ltr" placeholder="https://api.example.com/messages/chat"></div>
+        <div class="f"><label for="aHead">Headers (JSON)</label><textarea id="aHead" dir="ltr" placeholder='{"Content-Type":"application/json","Authorization":"Bearer {{token}}"}'></textarea></div>
+        <div class="f"><label for="aBody">Body (JSON)</label><textarea id="aBody" dir="ltr" placeholder='{"token":"{{token}}","to":"{{phone}}","body":"{{message}}"}'></textarea></div>
+        <p class="hint">المتغيرات: {{phone}} {{name}} {{type}} {{amount}} {{message}} {{token}} {{date}}</p>
+      </div>
+      <div class="f"><label for="aTok">رمز الدخول (Access Token)</label><input id="aTok" type="password" dir="ltr" autocomplete="off">
+        <p class="hint" id="tokHint">يُحفظ على هذا الجهاز فقط (مشفّراً في Windows و Mac). اتركه فارغاً للإبقاء على الرمز المحفوظ.</p></div>
+    </div>
+    <div class="sec" id="sbSec">
+      <h3>تخزين البيانات في Supabase</h3>
+      <div class="f"><label for="sbUrl">Project URL</label><input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co"></div>
+      <div class="f"><label for="sbKey">anon public key</label><input id="sbKey" type="password" dir="ltr" autocomplete="off">
+        <p class="hint" id="sbHint"></p></div>
+      <p class="hint">يُسجَّل كل تبرع في جدول donations مع حالة الإرسال. وإذا عبّأت جدول donation_types تظهر أنواعه في القائمة بدلاً من القائمة أعلاه.</p>
+    </div>
+    <label>آخر التبرعات المسجّلة على هذا الجهاز</label>
+    <div class="log" id="log"></div>
+    <div class="row">
+      <button class="btn wa" id="save">حفظ</button>
+      <button class="btn ghost" id="copyCsv">نسخ السجل CSV</button>
+      <button class="btn ghost" id="close">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEF = {
+  types: ['سقيا ماء','كفالة يتيم','إفطار صائم','بناء مسجد','صدقة عامة'],
+  tpl: 'شكراً لكم عزيزي ((1)) على دعمكم لمشروع ((2)) بقيمة ((3)).\nيمكنكم أيضاً التبرع من خلال متجرنا الإلكتروني:\n((4))',
+  store: 'https://example.com', code: '966', cur: 'ريال'
+};
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let cfg = Object.assign({}, DEF, load('don.cfg', {}));
+let log = load('don.log', []);
+let amount = '', target = 'amt';
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+
+function renderTypes() {
+  const cur = $('type').value;
+  $('type').innerHTML = '<option value="">اختر نوع التبرع</option>' + cfg.types.map(t => `<option>${esc(t)}</option>`).join('');
+  if (cfg.types.includes(cur)) $('type').value = cur;
+}
+function renderAmt() { $('amt').textContent = fmt(amount); $('cur').textContent = cfg.cur; updateLinks(); }
+function setTarget(t) {
+  target = t;
+  $('lcd').classList.toggle('on', t === 'amt');
+  $('phone').classList.toggle('on', t === 'phone');
+}
+function normPhone(p) {
+  let d = p.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith(cfg.code)) return d;
+  if (d.startsWith('0')) d = d.slice(1);
+  return cfg.code + d;
+}
+function message() {
+  return cfg.tpl.replaceAll('((1))', $('name').value.trim())
+    .replaceAll('((2))', $('type').value)
+    .replaceAll('((3))', fmt(amount) + ' ' + cfg.cur)
+    .replaceAll('((4))', cfg.store);
+}
+function updateLinks() {
+  $('store').href = cfg.store || '#';
+}
+function press(k) {
+  if (target === 'phone') {
+    const p = $('phone');
+    if (k === 'C') p.value = ''; else if (k === 'B') p.value = p.value.slice(0, -1); else if (p.value.length < 15) p.value += k;
+  } else {
+    if (k === 'C') amount = ''; else if (k === 'B') amount = amount.slice(0, -1);
+    else if (amount.length < 9 && !(amount === '' && k === '0')) amount += k;
+    renderAmt();
+  }
+  updateLinks();
+}
+function say(t, cls) { $('msg').textContent = t; $('msg').className = 'msg ' + (cls || ''); }
+
+$('keys').addEventListener('click', e => {
+  const b = e.target.closest('.k'); if (!b) return;
+  press(b.dataset.k || b.textContent);
+});
+$('lcd').addEventListener('click', () => setTarget('amt'));
+$('lcd').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTarget('amt'); } });
+$('phone').addEventListener('focus', () => setTarget('phone'));
+$('phone').addEventListener('input', () => { $('phone').value = $('phone').value.replace(/[^\d+]/g, ''); updateLinks(); });
+['name','type'].forEach(id => $(id).addEventListener('input', () => { $(id).classList.remove('bad'); updateLinks(); }));
+$('type').addEventListener('change', updateLinks);
+
+document.addEventListener('keydown', e => {
+  if ($('sheet').classList.contains('open')) { if (e.key === 'Escape') closeSet(); return; }
+  const tag = document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') press('B');
+  else if (e.key === 'Delete' || e.key === 'Escape') press('C');
+});
+
+const API = window.donationApi; // موجود فقط في نسخة سطح المكتب
+let apiCfg = {};
+let busy = false;
+$('send').addEventListener('click', async () => {
+  if (busy) return;
+  const name = $('name').value.trim(), type = $('type').value, phone = $('phone').value.replace(/\D/g, '');
+  const miss = [];
+  if (!name) { miss.push('الاسم'); $('name').classList.add('bad'); }
+  if (!type) { miss.push('نوع التبرع'); $('type').classList.add('bad'); }
+  if (phone.length < 9) { miss.push('رقم الجوال'); $('phone').classList.add('bad'); }
+  if (!amount) miss.push('المبلغ');
+  if (miss.length) { say('أكمل: ' + miss.join('، '), 'err'); return; }
+  if (!API) { say('الإرسال عبر API يعمل في نسخة سطح المكتب فقط', 'err'); return; }
+  const rec = { date: new Date().toLocaleString('en-GB'), name, type, phone: normPhone(phone),
+    amount: Number(amount), amountText: fmt(amount) + ' ' + cfg.cur };
+  busy = true; $('send').disabled = true; $('sendTxt').textContent = 'جارٍ الإرسال…'; say('');
+  let r;
+  try { r = await API.send({ rec, message: message() }); }
+  catch (err) { r = { ok: false, error: String(err && err.message || err) }; }
+  busy = false; $('send').disabled = false; $('sendTxt').textContent = 'إرسال';
+  log.unshift({ ...rec, status: r.ok ? 'sent' : 'failed' }); log = log.slice(0, 500); save('don.log', log);
+  const logTxt = r.logged === true ? ' وسُجّل في Supabase' : r.logged === false ? ' (تعذّر التسجيل في Supabase: ' + (r.logError || '') + ')' : '';
+  if (r.ok) {
+    say('✓ أُرسلت رسالة الشكر إلى ' + rec.name + logTxt, 'ok');
+    $('name').value = ''; $('phone').value = ''; $('type').value = ''; amount = ''; renderAmt(); setTarget('amt');
+  } else say('لم تُرسل الرسالة: ' + (r.error || 'خطأ غير معروف') + logTxt, 'err');
+});
+
+/* الإعدادات */
+function renderLog() {
+  $('log').innerHTML = log.length ? log.slice(0, 50).map(r =>
+    `<div><span>${r.status === 'failed' ? '✗ ' : r.status === 'sent' ? '✓ ' : ''}${esc(r.name)} · ${esc(r.type)}</span><span>${esc(fmt(r.amount))}</span></div>`).join('')
+    : '<div><span>لا توجد تبرعات بعد</span></div>';
+}
+function openSet() {
+  $('sTypes').value = localTypes.join('\n'); $('sTpl').value = cfg.tpl; $('sStore').value = cfg.store;
+  $('sCode').value = cfg.code; $('sCur').value = cfg.cur;
+  const a = apiCfg;
+  $('aProv').value = a.provider || 'meta'; $('aPid').value = a.phoneId || ''; $('aTpl').value = a.template || '';
+  $('aLang').value = a.lang || 'ar'; $('aUrl').value = a.url || ''; $('aHead').value = a.headers || '';
+  $('aBody').value = a.body || ''; $('aTok').value = '';
+  $('sbUrl').value = a.sbUrl || ''; $('sbKey').value = '';
+  $('sbHint').textContent = a.hasSbKey ? 'يوجد مفتاح محفوظ. اتركه فارغاً للإبقاء عليه.' : 'لا يوجد مفتاح محفوظ بعد.';
+  $('tokHint').textContent = a.hasToken ? 'يوجد رمز محفوظ. اتركه فارغاً للإبقاء عليه.' : 'لا يوجد رمز محفوظ بعد.';
+  provBoxes(); renderLog(); $('sheet').classList.add('open'); $('sTypes').focus();
+}
+function provBoxes() { const c = $('aProv').value === 'custom'; $('custBox').classList.toggle('hide', !c); $('metaBox').classList.toggle('hide', c); }
+$('aProv').addEventListener('change', provBoxes);
+function lockApi() {
+  $('apiOff').classList.toggle('hide', !!API);
+  document.querySelectorAll('#apiSec input,#apiSec select,#apiSec textarea,#sbSec input').forEach(el => el.disabled = !API);
+}
+function closeSet() { $('sheet').classList.remove('open'); $('openSet').focus(); }
+$('openSet').addEventListener('click', openSet);
+$('close').addEventListener('click', closeSet);
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSet(); });
+$('save').addEventListener('click', async () => {
+  const types = $('sTypes').value.split('\n').map(s => s.trim()).filter(Boolean);
+  cfg = { types: types.length ? types : DEF.types, tpl: $('sTpl').value || DEF.tpl, store: $('sStore').value.trim(),
+    code: $('sCode').value.replace(/\D/g, '') || DEF.code, cur: $('sCur').value.trim() };
+  save('don.cfg', cfg); localTypes = cfg.types; renderTypes(); renderAmt();
+  if (API) {
+    const n = { provider: $('aProv').value, phoneId: $('aPid').value.trim(), template: $('aTpl').value.trim(),
+      lang: $('aLang').value.trim() || 'ar', url: $('aUrl').value.trim(), headers: $('aHead').value.trim(),
+      body: $('aBody').value.trim(), token: $('aTok').value.trim(),
+      sbUrl: $('sbUrl').value.trim(), sbKey: $('sbKey').value.trim() };
+    if (n.headers) { try { JSON.parse(n.headers.replace(/\{\{\w+\}\}/g, 'x')); } catch { say('صيغة Headers غير صحيحة (JSON)', 'err'); return; } }
+    try { await API.saveConfig(n); apiCfg = await API.getConfig(); await loadRemoteTypes(); } catch { say('تعذّر حفظ إعدادات API', 'err'); return; }
+  }
+  closeSet(); say('تم حفظ الإعدادات', 'ok');
+});
+$('copyCsv').addEventListener('click', async () => {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = ['التاريخ,الاسم,نوع التبرع,الجوال,المبلغ', ...log.map(r => [r.date, r.name, r.type, r.phone, r.amount].map(q).join(','))].join('\n');
+  try { await navigator.clipboard.writeText(csv); $('copyCsv').textContent = 'تم النسخ ✓'; }
+  catch { $('copyCsv').textContent = 'تعذّر النسخ'; }
+  setTimeout(() => $('copyCsv').textContent = 'نسخ السجل CSV', 1500);
+});
+
+renderTypes(); renderAmt(); setTarget('amt'); lockApi();
+let localTypes = cfg.types;
+async function loadRemoteTypes() {
+  try {
+    const t = API && API.getTypes ? await API.getTypes() : null;
+    cfg.types = Array.isArray(t) && t.length ? t : localTypes;
+    renderTypes();
+  } catch {}
+}
+if (API) { API.getConfig().then(c => { apiCfg = c || {}; }).catch(() => {}); loadRemoteTypes(); }
+else $('note').textContent = 'نسخة معاينة: الإرسال عبر API يعمل في تطبيق سطح المكتب';
+}
+</script>
+</body>
+</html>
