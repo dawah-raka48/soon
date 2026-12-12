@@ -5,7 +5,10 @@ const { sendWhatsApp, sbInsert, sbTypes } = require('./api');
 
 const cfgFile = () => path.join(app.getPath('userData'), 'api-config.json');
 const DEF = { provider: 'meta', phoneId: '', template: '', lang: 'ar', graphVersion: 'v21.0',
-  url: '', method: 'POST', headers: '', body: '', sbUrl: '', token: '', sbKey: '' };
+  url: '', method: 'POST', headers: '', body: '', token: '',
+  // مشروع Supabase الافتراضي (مفتاح anon علني بطبيعته؛ الحماية من صلاحيات الجداول)
+  sbUrl: 'https://hsryrgmoyieqqyqubtly.supabase.co',
+  sbKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzcnlyZ21veWllcXF5cXVidGx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NjQ0MDIsImV4cCI6MjExMDA0MDQwMn0.fuMgrLk1C9BufcverFCJuKJ8M2qJUX2q8dCVm_zpX-c' };
 const SECRETS = ['token', 'sbKey']; // تُحفظ مشفّرة ولا تُرسل للواجهة
 
 function readCfg() {
@@ -16,6 +19,7 @@ function readCfg() {
         raw[k] = safeStorage.decryptString(Buffer.from(raw[k + 'Enc'], 'base64'));
       delete raw[k + 'Enc'];
     }
+    for (const k of ['sbUrl', 'sbKey']) if (!raw[k]) delete raw[k];
     return { ...DEF, ...raw };
   } catch { return { ...DEF }; }
 }

@@ -30,6 +30,9 @@ on conflict (name) do nothing;
 alter table public.donations      enable row level security;
 alter table public.donation_types enable row level security;
 
+grant insert on public.donations to anon;
+grant select on public.donation_types to anon;
+
 drop policy if exists "app inserts donations" on public.donations;
 create policy "app inserts donations" on public.donations
   for insert to anon with check (true);

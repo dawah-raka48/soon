@@ -1,6 +1,6 @@
 {
   "name": "donation-calculator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "آلة التبرعات - تسجيل تبرع وإرسال شكر عبر واتساب",
   "main": "main.js",
   "scripts": {
