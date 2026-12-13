@@ -5,5 +5,7 @@ contextBridge.exposeInMainWorld('donationApi', {
   send: p => ipcRenderer.invoke('donation:send', p),
   getTypes: () => ipcRenderer.invoke('types:get'),
   hatifLoad: c => ipcRenderer.invoke('hatif:load', c),
-  checkPin: code => ipcRenderer.invoke('pin:check', code)
+  checkPin: code => ipcRenderer.invoke('pin:check', code),
+  getOnTop: () => ipcRenderer.invoke('ontop:get'),
+  setOnTop: on => ipcRenderer.invoke('ontop:set', on)
 });

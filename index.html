@@ -23,6 +23,9 @@ body{margin:0;background:var(--bg);color:#f3f5f2;font:16px/1.5 Tajawal,"Segoe UI
 .top h1{font-size:17px;font-weight:700;margin:0;opacity:.85}
 .ico{width:40px;height:40px;border-radius:12px;border:0;background:var(--key);color:var(--keyt);cursor:pointer;display:grid;place-items:center}
 .ico svg{width:20px;height:20px}
+.tools{display:flex;gap:8px}
+.ico[aria-pressed=true]{background:var(--lcd);color:var(--lcdi)}
+.ico[hidden]{display:none}
 label{display:block;font-size:13px;opacity:.75;margin:0 4px 4px}
 .f{margin-bottom:10px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:#fff;background:var(--field);border:2px solid transparent;border-radius:14px;padding:10px 12px;outline:none}
@@ -68,7 +71,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <main class="calc" aria-label="آلة التبرعات">
   <div class="top">
     <h1>تسجيل تبرع</h1>
+    <div class="tools">
+    <button class="ico" id="pinTop" aria-pressed="true" aria-label="تثبيت النافذة فوق كل النوافذ" title="تثبيت النافذة فوق كل النوافذ" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4z"/></svg></button>
     <button class="ico" id="openSet" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
   </div>
   <div class="f"><label for="name">الاسم</label><input id="name" autocomplete="off" placeholder="اسم المتبرع"></div>
   <div class="f"><label for="type">نوع التبرع</label><select id="type"></select></div>
@@ -354,6 +360,16 @@ $('copyCsv').addEventListener('click', async () => {
 });
 
 renderTypes(); renderAmt(); lockApi();
+if (API && API.setOnTop) {
+  const showTop = on => { $('pinTop').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('pinTop').title = on ? 'مثبّتة فوق كل النوافذ (اضغط لإلغاء التثبيت)' : 'غير مثبّتة (اضغط للتثبيت فوق كل النوافذ)'; };
+  $('pinTop').hidden = false;
+  API.getOnTop().then(showTop).catch(() => {});
+  $('pinTop').addEventListener('click', async () => {
+    const on = await API.setOnTop($('pinTop').getAttribute('aria-pressed') !== 'true');
+    showTop(on); say(on ? 'النافذة مثبّتة فوق كل النوافذ' : 'أُلغي التثبيت', 'ok');
+  });
+}
 let localTypes = cfg.types;
 async function loadRemoteTypes() {
   try {

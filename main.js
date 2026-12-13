@@ -4,7 +4,7 @@ const fs = require('fs');
 const { sendWhatsApp, sbInsert, sbTypes, hatifLoad } = require('./api');
 
 const cfgFile = () => path.join(app.getPath('userData'), 'api-config.json');
-const DEF = { provider: 'hatif', hatifClientId: '', hatifSecret: '', hatifChannelId: '', hatifTemplate: '', hatifLang: 'ar', hatifVarNames: ['1', '2', '3'], hatifNamed: false, phoneId: '', template: '', lang: 'ar', graphVersion: 'v21.0',
+const DEF = { onTop: true, provider: 'hatif', hatifClientId: '', hatifSecret: '', hatifChannelId: '', hatifTemplate: '', hatifLang: 'ar', hatifVarNames: ['1', '2', '3'], hatifNamed: false, phoneId: '', template: '', lang: 'ar', graphVersion: 'v21.0',
   url: '', method: 'POST', headers: '', body: '', token: '',
   // مشروع Supabase الافتراضي (مفتاح anon علني بطبيعته؛ الحماية من صلاحيات الجداول)
   sbUrl: 'https://hsryrgmoyieqqyqubtly.supabase.co',
@@ -86,9 +86,18 @@ ipcMain.handle('types:get', async () => {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 420, height: 880, autoHideMenuBar: true, title: 'آلة التبرعات', backgroundColor: '#e9ece8',
+    width: 420, height: 700, minWidth: 360, minHeight: 560, autoHideMenuBar: true, title: 'آلة التبرعات', backgroundColor: '#e9ece8',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
+  // نافذة عائمة: تبقى فوق كل النوافذ إلا إذا صُغّرت أو أُلغي التثبيت
+  const applyTop = on => {
+    win.setAlwaysOnTop(!!on, 'floating');
+    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(!!on, { visibleOnFullScreen: true });
+  };
+  applyTop(readCfg().onTop);
+  ipcMain.removeHandler('ontop:get'); ipcMain.removeHandler('ontop:set');
+  ipcMain.handle('ontop:get', () => win.isAlwaysOnTop());
+  ipcMain.handle('ontop:set', (e, on) => { applyTop(on); writeCfg({ ...readCfg(), onTop: !!on }); return win.isAlwaysOnTop(); });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
