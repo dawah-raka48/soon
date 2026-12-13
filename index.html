@@ -54,7 +54,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .panel{width:min(460px,100%);max-height:92vh;overflow:auto;background:var(--body);border-radius:24px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .panel h2{font-size:20px;margin:0 0 12px}
 .panel textarea{min-height:96px;resize:vertical}
-.hint{font-size:13px;opacity:.65;margin:4px 4px 0}
+.hint{font-size:13px;opacity:.65;margin:4px 4px 0;white-space:pre-line}
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .row .btn{flex:1;height:48px;font-size:16px}
 .ghost{background:var(--key)}
@@ -107,8 +107,19 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <h3>ربط واتساب API</h3>
       <p class="hint" id="apiOff">هذه الإعدادات تعمل في نسخة سطح المكتب فقط (المتصفح يمنع الاتصال المباشر بـ API).</p>
       <div class="f"><label for="aProv">مزوّد الخدمة</label><select id="aProv">
-        <option value="meta">WhatsApp Cloud API (Meta الرسمي)</option><option value="custom">API مخصص (UltraMsg، Wati، وغيرها)</option></select></div>
-      <div id="metaBox">
+        <option value="hatif">هاتف (Hatif)</option><option value="meta">WhatsApp Cloud API (Meta الرسمي)</option><option value="custom">API مخصص (UltraMsg، Wati، وغيرها)</option></select></div>
+      <div id="hatifBox">
+        <p class="hint">من هاتف: الإعدادات ← ربط API ← «الوصول عبر API» لإنشاء Client ID و Client Secret.</p>
+        <div class="f"><label for="hCid">Client ID</label><input id="hCid" dir="ltr" autocomplete="off"></div>
+        <div class="f"><label for="hSec">Client Secret</label><input id="hSec" type="password" dir="ltr" autocomplete="off">
+          <p class="hint" id="hSecHint"></p></div>
+        <button class="btn ghost" id="hLoad" type="button" style="width:100%;height:46px;font-size:16px">تحميل القنوات والقوالب</button>
+        <p class="hint" id="hMsg" aria-live="polite"></p>
+        <div class="f"><label for="hChan">قناة واتساب</label><select id="hChan"><option value="">حمّل القنوات أولاً</option></select></div>
+        <div class="f"><label for="hTpl">القالب المعتمد</label><select id="hTpl"><option value="">حمّل القوالب أولاً</option></select></div>
+        <p class="hint" id="hTplInfo">متغيرات القالب بالترتيب: {{1}} الاسم · {{2}} نوع التبرع · {{3}} المبلغ · {{4}} رابط المتجر</p>
+      </div>
+      <div id="metaBox" class="hide">
         <div class="f"><label for="aPid">Phone Number ID</label><input id="aPid" dir="ltr" inputmode="numeric"></div>
         <div class="f"><label for="aTpl">اسم القالب المعتمد</label><input id="aTpl" dir="ltr" placeholder="donation_thanks"></div>
         <div class="f"><label for="aLang">لغة القالب</label><input id="aLang" dir="ltr" placeholder="ar"></div>
@@ -120,7 +131,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
         <div class="f"><label for="aBody">Body (JSON)</label><textarea id="aBody" dir="ltr" placeholder='{"token":"{{token}}","to":"{{phone}}","body":"{{message}}"}'></textarea></div>
         <p class="hint">المتغيرات: {{phone}} {{name}} {{type}} {{amount}} {{message}} {{token}} {{date}}</p>
       </div>
-      <div class="f"><label for="aTok">رمز الدخول (Access Token)</label><input id="aTok" type="password" dir="ltr" autocomplete="off">
+      <div class="f" id="tokBox"><label for="aTok">رمز الدخول (Access Token)</label><input id="aTok" type="password" dir="ltr" autocomplete="off">
         <p class="hint" id="tokHint">يُحفظ على هذا الجهاز فقط (مشفّراً في Windows و Mac). اتركه فارغاً للإبقاء على الرمز المحفوظ.</p></div>
     </div>
     <div class="sec" id="sbSec">
@@ -231,7 +242,7 @@ $('send').addEventListener('click', async () => {
   if (miss.length) { say('أكمل: ' + miss.join('، '), 'err'); return; }
   if (!API) { say('الإرسال عبر API يعمل في نسخة سطح المكتب فقط', 'err'); return; }
   const rec = { date: new Date().toLocaleString('en-GB'), name, type, phone: normPhone(phone),
-    amount: Number(amount), amountText: fmt(amount) + ' ' + cfg.cur };
+    amount: Number(amount), amountText: fmt(amount) + ' ' + cfg.cur, store: cfg.store };
   busy = true; $('send').disabled = true; $('sendTxt').textContent = 'جارٍ الإرسال…'; say('');
   let r;
   try { r = await API.send({ rec, message: message() }); }
@@ -255,19 +266,61 @@ function openSet() {
   $('sTypes').value = localTypes.join('\n'); $('sTpl').value = cfg.tpl; $('sStore').value = cfg.store;
   $('sCode').value = cfg.code; $('sCur').value = cfg.cur;
   const a = apiCfg;
-  $('aProv').value = a.provider || 'meta'; $('aPid').value = a.phoneId || ''; $('aTpl').value = a.template || '';
+  $('aProv').value = a.provider || 'hatif'; $('aPid').value = a.phoneId || ''; $('aTpl').value = a.template || '';
   $('aLang').value = a.lang || 'ar'; $('aUrl').value = a.url || ''; $('aHead').value = a.headers || '';
   $('aBody').value = a.body || ''; $('aTok').value = '';
   $('sbUrl').value = a.sbUrl || ''; $('sbKey').value = '';
   $('sbHint').textContent = a.hasSbKey ? 'يوجد مفتاح محفوظ. اتركه فارغاً للإبقاء عليه.' : 'لا يوجد مفتاح محفوظ بعد.';
   $('tokHint').textContent = a.hasToken ? 'يوجد رمز محفوظ. اتركه فارغاً للإبقاء عليه.' : 'لا يوجد رمز محفوظ بعد.';
+  $('hCid').value = a.hatifClientId || ''; $('hSec').value = '';
+  $('hSecHint').textContent = a.hasHatifSecret ? 'يوجد Secret محفوظ. اتركه فارغاً للإبقاء عليه.' : 'يُحفظ على هذا الجهاز فقط.';
+  hState = { channels: [], templates: [] };
+  fillHatif(a.hatifChannelId ? [{ id: a.hatifChannelId, name: 'القناة المحفوظة' }] : [], a.hatifChannelId,
+    a.hatifTemplate ? [{ name: a.hatifTemplate, language: a.hatifLang || 'ar', canBeSent: true, varNames: a.hatifVarNames || [], named: a.hatifNamed, bodyText: '' }] : [],
+    a.hatifTemplate ? a.hatifTemplate + '|' + (a.hatifLang || 'ar') : '');
+  $('hMsg').textContent = ''; $('hMsg').className = 'hint';
   provBoxes(); renderLog(); $('sheet').classList.add('open'); $('sTypes').focus();
 }
-function provBoxes() { const c = $('aProv').value === 'custom'; $('custBox').classList.toggle('hide', !c); $('metaBox').classList.toggle('hide', c); }
+let hState = { channels: [], templates: [] };
+function fillHatif(channels, chanId, templates, tplKey) {
+  hState = { channels, templates };
+  $('hChan').innerHTML = channels.length ? channels.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.phone ? ' · ' + esc(c.phone) : ''}</option>`).join('')
+    : '<option value="">لا توجد قنوات واتساب</option>';
+  if (chanId) $('hChan').value = chanId;
+  const ok = templates.filter(t => t.canBeSent && !t.unsupported);
+  const no = templates.filter(t => !t.canBeSent || t.unsupported);
+  $('hTpl').innerHTML = (ok.length ? ok.map(t => `<option value="${esc(t.name + '|' + t.language)}">${esc(t.name)} (${esc(t.language)})</option>`).join('')
+    : '<option value="">لا توجد قوالب معتمدة</option>') +
+    no.map(t => `<option disabled>${esc(t.name)}: ${t.unsupported ? 'يحتاج متغيرات في الرأس أو الأزرار' : esc(t.status || 'غير معتمد')}</option>`).join('');
+  if (tplKey) $('hTpl').value = tplKey;
+  tplInfo();
+}
+function curTpl() { const [n, l] = ($('hTpl').value || '|').split('|'); return hState.templates.find(t => t.name === n && t.language === l); }
+function tplInfo() {
+  const t = curTpl(), labels = ['الاسم', 'نوع التبرع', 'المبلغ', 'رابط المتجر'];
+  if (!t) return;
+  const map = (t.varNames || []).map((v, i) => `{{${v}}} ← ${labels[i] || 'فارغ'}`).join(' · ');
+  $('hTplInfo').textContent = (t.bodyText ? 'نص القالب: ' + t.bodyText + '\n' : '') + (map ? 'التعبئة: ' + map : 'القالب بدون متغيرات');
+}
+$('hTpl').addEventListener('change', tplInfo);
+async function hatifReload(keepTpl) {
+  $('hMsg').className = 'hint'; $('hMsg').textContent = 'جارٍ التحميل من هاتف…'; $('hLoad').disabled = true;
+  let r;
+  try { r = await API.hatifLoad({ provider: 'hatif', hatifClientId: $('hCid').value.trim(), hatifSecret: $('hSec').value.trim(), hatifChannelId: $('hChan').value }); }
+  catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+  $('hLoad').disabled = false;
+  if (!r.ok) { $('hMsg').className = 'hint err'; $('hMsg').textContent = r.error; return; }
+  fillHatif(r.channels, r.channelId, r.templates, keepTpl);
+  const n = r.templates.filter(t => t.canBeSent && !t.unsupported).length;
+  $('hMsg').className = 'hint ok'; $('hMsg').textContent = `✓ تم الاتصال بهاتف: ${r.channels.length} قناة، ${n} قالب جاهز للإرسال`;
+}
+$('hLoad').addEventListener('click', () => hatifReload($('hTpl').value));
+$('hChan').addEventListener('change', () => { if (hState.templates.length) hatifReload(''); });
+function provBoxes() { const v = $('aProv').value; $('custBox').classList.toggle('hide', v !== 'custom'); $('metaBox').classList.toggle('hide', v !== 'meta'); $('hatifBox').classList.toggle('hide', v !== 'hatif'); $('tokBox').classList.toggle('hide', v === 'hatif'); }
 $('aProv').addEventListener('change', provBoxes);
 function lockApi() {
   $('apiOff').classList.toggle('hide', !!API);
-  document.querySelectorAll('#apiSec input,#apiSec select,#apiSec textarea,#sbSec input').forEach(el => el.disabled = !API);
+  document.querySelectorAll('#apiSec input,#apiSec select,#apiSec textarea,#apiSec button,#sbSec input').forEach(el => el.disabled = !API);
 }
 function closeSet() { $('sheet').classList.remove('open'); $('openSet').focus(); }
 $('openSet').addEventListener('click', openSet);
@@ -282,7 +335,10 @@ $('save').addEventListener('click', async () => {
     const n = { provider: $('aProv').value, phoneId: $('aPid').value.trim(), template: $('aTpl').value.trim(),
       lang: $('aLang').value.trim() || 'ar', url: $('aUrl').value.trim(), headers: $('aHead').value.trim(),
       body: $('aBody').value.trim(), token: $('aTok').value.trim(),
-      sbUrl: $('sbUrl').value.trim(), sbKey: $('sbKey').value.trim() };
+      sbUrl: $('sbUrl').value.trim(), sbKey: $('sbKey').value.trim(),
+      hatifClientId: $('hCid').value.trim(), hatifSecret: $('hSec').value.trim(), hatifChannelId: $('hChan').value };
+    const t = curTpl();
+    if (t) Object.assign(n, { hatifTemplate: t.name, hatifLang: t.language, hatifVarNames: t.varNames || [], hatifNamed: !!t.named });
     if (n.headers) { try { JSON.parse(n.headers.replace(/\{\{\w+\}\}/g, 'x')); } catch { say('صيغة Headers غير صحيحة (JSON)', 'err'); return; } }
     try { await API.saveConfig(n); apiCfg = await API.getConfig(); await loadRemoteTypes(); } catch { say('تعذّر حفظ إعدادات API', 'err'); return; }
   }

@@ -1,15 +1,15 @@
 const { app, BrowserWindow, shell, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { sendWhatsApp, sbInsert, sbTypes } = require('./api');
+const { sendWhatsApp, sbInsert, sbTypes, hatifLoad } = require('./api');
 
 const cfgFile = () => path.join(app.getPath('userData'), 'api-config.json');
-const DEF = { provider: 'meta', phoneId: '', template: '', lang: 'ar', graphVersion: 'v21.0',
+const DEF = { provider: 'hatif', hatifClientId: '', hatifSecret: '', hatifChannelId: '', hatifTemplate: '', hatifLang: 'ar', hatifVarNames: ['1', '2', '3'], hatifNamed: false, phoneId: '', template: '', lang: 'ar', graphVersion: 'v21.0',
   url: '', method: 'POST', headers: '', body: '', token: '',
   // مشروع Supabase الافتراضي (مفتاح anon علني بطبيعته؛ الحماية من صلاحيات الجداول)
   sbUrl: 'https://hsryrgmoyieqqyqubtly.supabase.co',
   sbKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzcnlyZ21veWllcXF5cXVidGx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NjQ0MDIsImV4cCI6MjExMDA0MDQwMn0.fuMgrLk1C9BufcverFCJuKJ8M2qJUX2q8dCVm_zpX-c' };
-const SECRETS = ['token', 'sbKey']; // تُحفظ مشفّرة ولا تُرسل للواجهة
+const SECRETS = ['token', 'sbKey', 'hatifSecret']; // تُحفظ مشفّرة ولا تُرسل للواجهة
 
 function readCfg() {
   try {
@@ -38,7 +38,7 @@ function writeCfg(c) {
 // الواجهة لا تستلم رمز الدخول أبداً، فقط هل هو محفوظ
 ipcMain.handle('cfg:get', () => {
   const c = readCfg();
-  const out = { ...c, hasToken: !!c.token, hasSbKey: !!c.sbKey };
+  const out = { ...c, hasToken: !!c.token, hasSbKey: !!c.sbKey, hasHatifSecret: !!c.hatifSecret };
   for (const k of SECRETS) delete out[k];
   return out;
 });
@@ -57,6 +57,14 @@ ipcMain.handle('donation:send', async (e, { rec, message }) => {
   try { out.logged = await sbInsert(c, rec, out); }
   catch (err) { out.logged = false; out.logError = err.message; }
   return out;
+});
+// تحميل قنوات وقوالب هاتف بالقيم المكتوبة في الإعدادات (قبل الحفظ)
+ipcMain.handle('hatif:load', async (e, n) => {
+  const c = readCfg();
+  const merged = { ...c, ...n };
+  for (const k of SECRETS) if (!n[k]) merged[k] = c[k];
+  try { return { ok: true, ...(await hatifLoad(merged)) }; }
+  catch (err) { return { ok: false, error: err.message }; }
 });
 ipcMain.handle('types:get', async () => {
   try { return await sbTypes(readCfg()); } catch { return null; }
