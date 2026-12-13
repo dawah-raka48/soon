@@ -66,6 +66,20 @@ ipcMain.handle('hatif:load', async (e, n) => {
   try { return { ok: true, ...(await hatifLoad(merged)) }; }
   catch (err) { return { ok: false, error: err.message }; }
 });
+// رمز دخول الإعدادات: لا يُحفظ الرمز نفسه، فقط بصمته (PBKDF2-SHA256)
+const PIN = { salt: '28e457f0b6dd07bc2fe47961da4f15a4', iterations: 600000, hash: 'e8b18cc1a6c0895e1aba626479b527bc9261fd54ff20300e228c81e677810027' };
+const pinState = { fails: 0, lockedUntil: 0 };
+ipcMain.handle('pin:check', (e, code) => {
+  const now = Date.now();
+  if (now < pinState.lockedUntil) return { ok: false, wait: Math.ceil((pinState.lockedUntil - now) / 1000) };
+  const crypto = require('crypto');
+  const got = crypto.pbkdf2Sync(String(code || ''), Buffer.from(PIN.salt, 'hex'), PIN.iterations, 32, 'sha256');
+  const ok = crypto.timingSafeEqual(got, Buffer.from(PIN.hash, 'hex'));
+  if (ok) { pinState.fails = 0; return { ok: true }; }
+  pinState.fails++;
+  if (pinState.fails >= 5) { pinState.fails = 0; pinState.lockedUntil = now + 60000; return { ok: false, wait: 60 }; }
+  return { ok: false, left: 5 - pinState.fails };
+});
 ipcMain.handle('types:get', async () => {
   try { return await sbTypes(readCfg()); } catch { return null; }
 });
